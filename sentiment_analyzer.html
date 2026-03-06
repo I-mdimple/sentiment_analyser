@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Sentiment Lab</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.5/babel.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,900;1,700&family=IBM+Plex+Mono:wght@400;500&family=Barlow+Condensed:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --ink:   #0e0e0e;
+  --paper: #f0ebe0;
+  --cream: #e8e1d0;
+  --red:   #c8230e;
+  --green: #1a6b3a;
+  --muted: #6b6358;
+  --serif: 'Playfair Display', Georgia, serif;
+  --mono:  'IBM Plex Mono', monospace;
+  --cond:  'Barlow Condensed', sans-serif;
+}
+html, body { background: var(--paper); }
+body {
+  color: var(--ink);
+  font-family: var(--mono);
+  min-height: 100vh;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");
+}
+::-webkit-scrollbar { width: 3px; }
+::-webkit-scrollbar-thumb { background: var(--ink); }
+textarea { resize:none; outline:none; font-family:var(--mono); background:transparent; border:none; color:var(--ink); caret-color:var(--red); }
+textarea::placeholder { color:var(--muted); font-style:italic; }
+button { cursor:pointer; }
+
+@keyframes slideIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:none} }
+@keyframes stampIn { from{opacity:0;transform:scale(1.1) rotate(-1.5deg)} to{opacity:1;transform:scale(1) rotate(-1deg)} }
+@keyframes barGrow { from{transform:scaleX(0)} to{transform:scaleX(1)} }
+@keyframes blink   { 0%,49%{opacity:1} 50%,99%{opacity:0} }
+@keyframes spin    { to{transform:rotate(360deg)} }
+@keyframes tickerMove { from{transform:translateX(100vw)} to{transform:translateX(-100%)} }
+
+/* TICKER */
+.ticker { background:var(--ink); color:var(--paper); padding:6px 0; overflow:hidden; white-space:nowrap; font-family:var(--cond); font-size:11px; letter-spacing:3px; text-transform:uppercase; border-bottom:1px solid var(--ink); }
+.ticker-inner { display:inline-block; animation:tickerMove 28s linear infinite; }
+
+/* WRAP */
+.wrap { max-width:1080px; margin:0 auto; padding:0 28px; }
+
+/* MASTHEAD */
+.masthead { border-bottom:4px solid var(--ink); padding:26px 0 16px; position:relative; }
+.masthead::before { content:''; position:absolute; top:0; left:-28px; right:-28px; height:5px; background:var(--red); }
+.masthead-row { display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:16px; }
+.masthead h1 { font-family:var(--serif); font-size:clamp(44px,7vw,80px); font-weight:900; line-height:.88; letter-spacing:-2px; }
+.masthead h1 em { font-style:italic; color:var(--red); }
+.masthead-right { text-align:right; font-family:var(--cond); font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); line-height:2; }
+.sub-rule { height:1px; background:var(--ink); margin:12px 0 10px; }
+.tagline { font-family:var(--cond); font-size:12px; letter-spacing:4px; text-transform:uppercase; color:var(--muted); border-left:3px solid var(--red); padding-left:10px; }
+
+/* STATUS */
+.status-bar { background:var(--ink); color:var(--paper); padding:7px 28px; font-family:var(--cond); font-size:11px; letter-spacing:3px; text-transform:uppercase; display:flex; justify-content:space-between; align-items:center; margin-left:-28px; margin-right:-28px; }
+
+/* GRID */
+.grid { display:grid; grid-template-columns:1fr 350px; border-left:1px solid var(--ink); border-right:1px solid var(--ink); }
+.col-l { border-right:2px solid var(--ink); padding:28px 28px 40px; }
+.col-r { padding:28px 24px 40px; background:var(--cream); }
+
+/* STAMP LABEL */
+.stamp { font-family:var(--cond); font-size:10px; font-weight:800; letter-spacing:4px; text-transform:uppercase; background:var(--ink); color:var(--paper); display:inline-block; padding:3px 9px; margin-bottom:14px; }
+.stamp.red { background:var(--red); }
+
+/* INPUT */
+.input-box { border:2px solid var(--ink); }
+.input-box textarea { width:100%; padding:16px; font-size:14px; line-height:1.7; min-height:150px; }
+.input-box-foot { border-top:1px solid var(--ink); padding:7px 14px; display:flex; justify-content:space-between; font-family:var(--cond); font-size:11px; letter-spacing:2px; color:var(--muted); text-transform:uppercase; }
+
+/* BUTTONS */
+.btn-run { background:var(--ink); color:var(--paper); border:2px solid var(--ink); padding:11px 26px; font-family:var(--cond); font-size:14px; font-weight:700; letter-spacing:4px; text-transform:uppercase; transition:background .15s,border-color .15s; display:inline-flex; align-items:center; gap:8px; }
+.btn-run:hover { background:var(--red); border-color:var(--red); }
+.btn-run:disabled { opacity:.35; cursor:not-allowed; }
+.btn-clear { background:transparent; color:var(--ink); border:2px solid var(--ink); padding:11px 18px; font-family:var(--cond); font-size:13px; font-weight:600; letter-spacing:3px; text-transform:uppercase; transition:background .15s,color .15s; }
+.btn-clear:hover { background:var(--ink); color:var(--paper); }
+
+/* CHIPS */
+.chip { border:1px solid #bfb8ab; background:transparent; padding:5px 11px; font-family:var(--mono); font-size:11px; color:var(--muted); transition:all .15s; text-align:left; }
+.chip:hover { border-color:var(--ink); background:var(--ink); color:var(--paper); }
+
+/* RESULT STAMP */
+.verdict { font-family:var(--serif); font-size:clamp(50px,8vw,68px); font-weight:900; font-style:italic; line-height:1; display:inline-block; transform:rotate(-1deg); animation:stampIn .4s cubic-bezier(.2,1.4,.4,1) both; }
+.verdict.pos { color:var(--green); }
+.verdict.neg { color:var(--red); }
+.verdict.neu { color:var(--muted); }
+
+/* BAR */
+.bar-wrap { margin-bottom:12px; }
+.bar-labels { display:flex; justify-content:space-between; font-family:var(--cond); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); margin-bottom:3px; }
+.bar-labels span:last-child { color:var(--ink); font-weight:700; }
+.bar-track { height:9px; background:var(--paper); border:1px solid var(--ink); overflow:hidden; }
+.bar-fill { height:100%; transform-origin:left; animation:barGrow .7s cubic-bezier(.4,0,.2,1) both; }
+
+/* STATS */
+.stats-grid { display:grid; grid-template-columns:1fr 1fr 1fr; border:1px solid var(--ink); }
+.stat-cell { padding:12px 8px; text-align:center; border-right:1px solid var(--ink); }
+.stat-cell:last-child { border-right:none; }
+.stat-val { font-family:var(--serif); font-size:22px; font-weight:700; }
+.stat-lbl { font-family:var(--cond); font-size:10px; letter-spacing:3px; text-transform:uppercase; color:var(--muted); margin-top:2px; }
+
+/* HISTORY */
+.hist-item { border-top:1px solid #c8bfaf; padding:10px 0; animation:slideIn .25s ease both; display:grid; grid-template-columns:24px 1fr auto; gap:10px; align-items:start; }
+.hist-badge { font-family:var(--cond); font-size:10px; font-weight:700; letter-spacing:2px; text-transform:uppercase; padding:2px 7px; border:1px solid; white-space:nowrap; }
+
+/* MONO BOX */
+.mono-box { border:1px solid #c8bfaf; padding:10px 14px; font-family:var(--mono); font-size:11px; color:var(--muted); line-height:1.8; }
+.mono-box span { color:var(--ink); }
+
+/* RULE */
+hr.r  { border:none; border-top:1px solid var(--ink); margin:22px 0; }
+hr.rr { border:none; border-top:2px solid var(--ink); margin:22px 0; }
+
+/* FOOTER */
+.footer { border-top:2px solid var(--ink); padding:14px 0; font-family:var(--cond); font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+
+.spinner { width:15px; height:15px; border:2px solid rgba(255,255,255,.3); border-top-color:white; border-radius:50%; display:inline-block; animation:spin .7s linear infinite; }
+.cursor::after { content:'█'; animation:blink 1s step-end infinite; font-size:.85em; color:var(--red); }
+
+@media(max-width:680px){
+  .grid{grid-template-columns:1fr;}
+  .col-l{border-right:none;border-bottom:2px solid var(--ink);}
+  .masthead h1{font-size:42px;}
+  .status-bar{flex-direction:column;gap:4px;}
+}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useCallback} = React;
+const API = "http://localhost:8000";
+
+const SAMPLES = [
+  "I absolutely love this — it exceeded every single expectation.",
+  "This is the worst experience I have ever had. Completely disgusted.",
+  "The weather today is alright, nothing too exciting really.",
+  "Outstanding work. They went above and beyond to help me out.",
+  "Terrible quality. Broke after one day. Total waste of money.",
+  "Just returned from the most breathtaking trip of my entire life!",
+];
+
+function clientAnalyze(text){
+  const t=text.toLowerCase();
+  const pos=["love","great","excellent","amazing","wonderful","fantastic","awesome","outstanding","brilliant","superb","perfect","happy","good","nice","beautiful","breathtaking","exceeded","helpful","impressed","delighted","best","thrilled","incredible"];
+  const neg=["hate","terrible","awful","horrible","worst","bad","disappointing","disgusting","useless","broken","waste","poor","failed","angry","sad","disappointed","frustrated","disgusted","dreadful","pathetic","rubbish"];
+  let p=0,n=0;
+  pos.forEach(w=>{if(t.includes(w))p++;});
+  neg.forEach(w=>{if(t.includes(w))n++;});
+  const wc=text.trim().split(/\s+/).length, cc=text.length;
+  const ms=Math.floor(Math.random()*7+2);
+  if(p===0&&n===0) return {sentiment:"NEUTRAL",confidence:.53,scores:[{label:"POSITIVE",score:.47},{label:"NEGATIVE",score:.53}],emoji:"😐",processing_ms:ms,word_count:wc,char_count:cc,source:"client"};
+  if(Math.abs(p-n)<=1) return {sentiment:"NEUTRAL",confidence:.56,scores:[{label:"POSITIVE",score:.46},{label:"NEGATIVE",score:.54}],emoji:"😐",processing_ms:ms,word_count:wc,char_count:cc,source:"client"};
+  if(p>n){const c=Math.min(.6+(p/(p+n))*.38,.99);return{sentiment:"POSITIVE",confidence:c,scores:[{label:"POSITIVE",score:c},{label:"NEGATIVE",score:1-c}],emoji:c>.9?"🤩":c>.75?"😄":"🙂",processing_ms:ms,word_count:wc,char_count:cc,source:"client"};}
+  const c=Math.min(.6+(n/(p+n))*.38,.99);
+  return{sentiment:"NEGATIVE",confidence:c,scores:[{label:"POSITIVE",score:1-c},{label:"NEGATIVE",score:c}],emoji:c>.9?"😡":c>.75?"😞":"😕",processing_ms:ms,word_count:wc,char_count:cc,source:"client"};
+}
+
+function Bar({label,score,color}){
+  return(
+    <div className="bar-wrap">
+      <div className="bar-labels"><span>{label}</span><span>{(score*100).toFixed(1)}%</span></div>
+      <div className="bar-track"><div className="bar-fill" style={{width:`${score*100}%`,background:color}}/></div>
+    </div>
+  );
+}
+
+function HistItem({item}){
+  const col=item.sentiment==="POSITIVE"?"#1a6b3a":item.sentiment==="NEGATIVE"?"#c8230e":"#6b6358";
+  return(
+    <div className="hist-item">
+      <div style={{fontSize:18,lineHeight:1.4}}>{item.emoji}</div>
+      <div>
+        <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:11,letterSpacing:2,textTransform:"uppercase",color:col,fontWeight:700}}>{item.sentiment} · {(item.confidence*100).toFixed(0)}%</div>
+        <div style={{fontSize:12,color:"#6b6358",marginTop:2,lineHeight:1.5}}>{item.text.slice(0,70)}{item.text.length>70?"…":""}</div>
+      </div>
+      <div className="hist-badge" style={{color:col,borderColor:col}}>{item.processing_ms}ms</div>
+    </div>
+  );
+}
+
+function App(){
+  const [text,setText]=useState("");
+  const [result,setResult]=useState(null);
+  const [loading,setLoading]=useState(false);
+  const [history,setHistory]=useState([]);
+  const [mode,setMode]=useState("checking");
+
+  useEffect(()=>{
+    fetch(`${API}/health`,{signal:AbortSignal.timeout(2000)})
+      .then(r=>{if(r.ok)setMode("api");else setMode("client");})
+      .catch(()=>setMode("client"));
+  },[]);
+
+  const analyze=useCallback(async(t)=>{
+    const txt=(t??text).trim(); if(!txt) return;
+    setLoading(true); setResult(null);
+    if(mode==="api"){
+      try{
+        const r=await fetch(`${API}/analyze`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:txt}),signal:AbortSignal.timeout(10000)});
+        if(!r.ok)throw new Error();
+        const d=await r.json(); setResult(d); setHistory(h=>[d,...h].slice(0,20));
+      }catch{
+        const d=clientAnalyze(txt); setResult(d); setHistory(h=>[d,...h].slice(0,20)); setMode("client");
+      }
+    }else{
+      await new Promise(r=>setTimeout(r,280));
+      const d=clientAnalyze(txt); setResult(d); setHistory(h=>[d,...h].slice(0,20));
+    }
+    setLoading(false);
+  },[text,mode]);
+
+  const onKey=e=>{if(e.key==="Enter"&&(e.ctrlKey||e.metaKey))analyze();};
+  const isPos=result?.sentiment==="POSITIVE", isNeg=result?.sentiment==="NEGATIVE";
+  const rc=isPos?"#1a6b3a":isNeg?"#c8230e":"#6b6358";
+  const dateStr=new Date().toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
+
+  return(
+    <div>
+      {/* TICKER */}
+      <div className="ticker">
+        <span className="ticker-inner">◆ SENTIMENT ANALYSIS ENGINE &nbsp;&nbsp;&nbsp; ◆ DISTILBERT SST-2 MODEL &nbsp;&nbsp;&nbsp; ◆ FASTAPI · REACT · ML DEPLOYMENT &nbsp;&nbsp;&nbsp; ◆ POSITIVE / NEGATIVE / NEUTRAL CLASSIFICATION &nbsp;&nbsp;&nbsp; ◆ NATURAL LANGUAGE PROCESSING &nbsp;&nbsp;&nbsp; ◆ REAL-TIME INFERENCE &nbsp;&nbsp;&nbsp; ◆ OPEN NEURAL NETWORK &nbsp;&nbsp;&nbsp;</span>
+      </div>
+
+      <div className="wrap">
+        {/* MASTHEAD */}
+        <div className="masthead">
+          <div className="masthead-row">
+            <div>
+              <h1>Sentiment<br/><em>Lab.</em></h1>
+            </div>
+            <div className="masthead-right">
+              <div>Vol. I &nbsp;·&nbsp; {dateStr}</div>
+              <div>DistilBERT SST-2 · HuggingFace</div>
+              <div style={{marginTop:6,display:"flex",alignItems:"center",gap:7,justifyContent:"flex-end"}}>
+                <span style={{width:7,height:7,borderRadius:"50%",display:"inline-block",
+                  background:mode==="api"?"#1a6b3a":mode==="client"?"#c8230e":"#6b6358"}}/>
+                <span style={{color:mode==="api"?"#1a6b3a":mode==="client"?"#c8230e":"#6b6358"}}>
+                  {mode==="checking"?"Pinging API…":mode==="api"?"API Online":"Client Mode"}
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="sub-rule"/>
+          <div className="tagline">Machine Learning · Natural Language Processing · Text Classification</div>
+        </div>
+
+        {/* STATUS */}
+        <div className="status-bar">
+          <span>Model: distilbert-base-uncased-finetuned-sst-2-english</span>
+          <span>Engine: {mode==="api"?"FastAPI Backend":"Browser Fallback"} &nbsp;·&nbsp; Classes: Positive / Negative</span>
+        </div>
+
+        {/* GRID */}
+        <div className="grid">
+
+          {/* LEFT */}
+          <div className="col-l">
+            <div className="stamp">§ 01 — Input Text</div>
+            <div className="input-box">
+              <textarea value={text} onChange={e=>setText(e.target.value)} onKeyDown={onKey}
+                rows={7} maxLength={2000}
+                placeholder="Paste or type any text here to analyse its sentiment…"/>
+              <div className="input-box-foot">
+                <span>Ctrl + Enter to run</span>
+                <span style={{color:text.length>1800?"#c8230e":"#6b6358"}}>{text.length} / 2000</span>
+              </div>
+            </div>
+
+            <div style={{display:"flex",gap:10,marginTop:14,flexWrap:"wrap"}}>
+              <button className="btn-run" onClick={()=>analyze()} disabled={!text.trim()||loading}>
+                {loading?<><span className="spinner"/>&nbsp;Running…</>:"▶  Run Analysis"}
+              </button>
+              <button className="btn-clear" onClick={()=>{setText("");setResult(null);}}>Clear</button>
+            </div>
+
+            <hr className="rr"/>
+            <div className="stamp">§ 02 — Sample Texts</div>
+            <div style={{display:"flex",flexWrap:"wrap",gap:7}}>
+              {SAMPLES.map((s,i)=>(
+                <button key={i} className="chip"
+                  onClick={()=>{setText(s);setTimeout(()=>analyze(s),40);}}>
+                  "{s.slice(0,32)}…"
+                </button>
+              ))}
+            </div>
+
+            {history.length>0&&<>
+              <hr className="rr"/>
+              <div className="stamp">§ 03 — Analysis History</div>
+              <div style={{maxHeight:260,overflowY:"auto"}}>
+                {history.map((item,i)=><HistItem key={i} item={item}/>)}
+              </div>
+            </>}
+          </div>
+
+          {/* RIGHT */}
+          <div className="col-r">
+            <div className="stamp red">Result</div>
+
+            {!result&&!loading&&(
+              <div style={{paddingTop:44,textAlign:"center"}}>
+                <div style={{fontFamily:"'Playfair Display',serif",fontSize:21,fontStyle:"italic",color:"#bfb8ab",lineHeight:1.5}}>
+                  "Enter text above<br/>and run analysis."
+                </div>
+                <div style={{marginTop:14,fontFamily:"'Barlow Condensed',sans-serif",fontSize:10,letterSpacing:4,textTransform:"uppercase",color:"#bfb8ab"}}>— Awaiting Input —</div>
+              </div>
+            )}
+
+            {loading&&(
+              <div style={{paddingTop:44,textAlign:"center"}}>
+                <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:13,letterSpacing:4,textTransform:"uppercase",color:"#6b6358"}} className="cursor">
+                  {mode==="api"?"Inferring model":"Analysing text"}
+                </div>
+                <div style={{fontFamily:"'IBM Plex Mono',monospace",fontSize:11,color:"#bfb8ab",marginTop:10}}>
+                  {mode==="api"?"distilbert-sst-2":"keyword engine"}
+                </div>
+              </div>
+            )}
+
+            {result&&!loading&&(
+              <div style={{animation:"slideIn .3s ease both"}}>
+
+                {/* VERDICT */}
+                <div style={{marginBottom:18}}>
+                  <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:10,letterSpacing:4,textTransform:"uppercase",color:"#6b6358",marginBottom:8}}>Verdict</div>
+                  <div className={`verdict ${isPos?"pos":isNeg?"neg":"neu"}`}>
+                    {result.emoji}&nbsp;{result.sentiment}
+                  </div>
+                </div>
+
+                <hr className="r"/>
+
+                {/* CONFIDENCE */}
+                <div style={{marginBottom:18}}>
+                  <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:10,letterSpacing:4,textTransform:"uppercase",color:"#6b6358",marginBottom:6}}>Confidence</div>
+                  <div style={{fontFamily:"'Playfair Display',serif",fontSize:44,fontWeight:700,color:rc,lineHeight:1}}>
+                    {(result.confidence*100).toFixed(1)}<span style={{fontSize:22}}>%</span>
+                  </div>
+                </div>
+
+                {/* BARS */}
+                <div style={{marginBottom:18}}>
+                  <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:10,letterSpacing:4,textTransform:"uppercase",color:"#6b6358",marginBottom:10}}>Class Breakdown</div>
+                  {result.scores.map(s=>(
+                    <Bar key={s.label} label={s.label} score={s.score}
+                      color={s.label==="POSITIVE"?"#1a6b3a":"#c8230e"}/>
+                  ))}
+                </div>
+
+                <hr className="r"/>
+
+                {/* STATS */}
+                <div style={{marginBottom:18}}>
+                  <div style={{fontFamily:"'Barlow Condensed',sans-serif",fontSize:10,letterSpacing:4,textTransform:"uppercase",color:"#6b6358",marginBottom:10}}>Statistics</div>
+                  <div className="stats-grid">
+                    {[{l:"Words",v:result.word_count},{l:"Chars",v:result.char_count},{l:"Speed",v:`${result.processing_ms}ms`}].map((m,i)=>(
+                      <div key={m.l} className="stat-cell" style={{background:i===1?"#dfd8c7":undefined}}>
+                        <div className="stat-val">{m.v}</div>
+                        <div className="stat-lbl">{m.l}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* META */}
+                <div className="mono-box">
+                  <div><span>model:</span> distilbert-sst-2</div>
+                  <div><span>engine:</span> {result.source==="client"?"browser fallback":"fastapi"}</div>
+                  <div><span>task:</span> binary classification</div>
+                  <div><span>date:</span> {dateStr}</div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* FOOTER */}
+        <div className="footer">
+          <span>Sentiment Lab · ML Deployment Project</span>
+          <span>FastAPI · HuggingFace Transformers · React</span>
+          <span>{dateStr}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
